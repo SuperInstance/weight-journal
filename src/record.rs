@@ -292,10 +292,10 @@ impl Record {
         p += 8;
         out[p] = self.region_count;
         p += 1;
-        for i in 0..MAX_REGIONS {
-            out[p..p + 8].copy_from_slice(&self.regions[i].offset.to_be_bytes());
+        for r in &self.regions {
+            out[p..p + 8].copy_from_slice(&r.offset.to_be_bytes());
             p += 8;
-            out[p..p + 8].copy_from_slice(&self.regions[i].len.to_be_bytes());
+            out[p..p + 8].copy_from_slice(&r.len.to_be_bytes());
             p += 8;
         }
         out[p..p + 32].copy_from_slice(&self.old_digest);
