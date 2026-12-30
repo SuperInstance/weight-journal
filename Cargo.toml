@@ -1,25 +1,17 @@
 [package]
 name = "weight-journal"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 rust-version = "1.70"
 description = "Append-only, hash-chained journal for live weight edits: tamper-evident records, join-semilattice merge of concurrent editor lanes, canonical encoding, and a verdict-log/run/v1 mapping."
 license = "MIT OR Apache-2.0"
 readme = "README.md"
-keywords = [
-    "model-weights",
-    "append-only",
-    "hash-chain",
-    "tamper-evident",
-    "audit-log",
-]
-categories = [
-    "cryptography",
-    "no-std",
-]
+keywords = ["model-weights", "append-only", "hash-chain", "tamper-evident", "audit-log"]
+categories = ["cryptography", "no-std"]
 documentation = "https://docs.rs/weight-journal"
 repository = "https://github.com/SuperInstance/weight-journal"
 homepage = "https://crates.io/crates/weight-journal"
+exclude = [".github/"]
 
 [features]
 default = ["std"]

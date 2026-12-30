@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.1.2 — 2026-12-30
+
+### Fixed
+
+- clippy 1.101 drift: needless_range_loop rewrite, behavior-preserving.
+  `src/record.rs` now iterates `self.regions` directly instead of indexing it
+  with a range loop. The canonical record encoding — and therefore the pinned
+  fixture digest
+  `8bc9e6b8e64e4e30ecb74a55dc860e66788850524c72796d48c061ea6e04c8ef` — is
+  unchanged.
+
+### Changed
+
+- The published manifest is the human `Cargo.toml`; `repository`,
+  `homepage` and `documentation` values are unchanged and `.github/` is now
+  excluded from the package. No behaviour change beyond the rewrite above.
+
 ## 0.1.0 — 2026-12-30
 
 ### Added
