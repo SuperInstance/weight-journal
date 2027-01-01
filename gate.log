@@ -1,0 +1,284 @@
+ROOTGATE weight-journal msrv=1.70.0 feat=none src=/home/proart/tmp/wt-grok6-journal/.research-cache/rnd/journal/weight-journal
+--- prereg sidecars
+--- prereg md hashes
+=== stable_test
+   Compiling weight-journal v0.2.0 (/home/proart/tmp/rootgate/weight-journal)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.17s
+     Running unittests src/lib.rs (target/debug/deps/weight_journal-9cf5b225883e93d4)
+
+running 33 tests
+test adapter::tests::civil_dates_known_vectors ... ok
+test adapter::tests::run_record_has_all_core_keys ... ok
+test encoding::tests::rejects_bad_magic_version_and_trailing ... ok
+test encoding::tests::roundtrip_identical_bytes ... ok
+test adapter::tests::empty_journal_is_not_run ... ok
+test growable::tests::growable_decode_rejects_overflowing_count_before_use ... ok
+test adapter::tests::record_runs_one_per_record ... ok
+test growable::tests::growable_bytes_match_fixed_journal ... ok
+test journal::tests::append_rejects_bad_regions ... ok
+test journal::tests::empty_journal_verifies ... ok
+test journal::tests::append_and_verify ... ok
+test journal::tests::capacity_is_checked ... ok
+test journal::tests::tamper_fails_at_exact_index ... ok
+test merge::tests::disjoint_merge_no_conflicts ... ok
+test merge::tests::commutative_summary ... ok
+test merge::tests::idempotent_records ... ok
+test merge::tests::overlap_merge_reports_conflict ... ok
+test names::tests::distinct_names_bind_and_repeat_insert_is_idempotent ... ok
+test record::tests::tensor_id_stable_and_distinct ... ok
+test sha256::tests::fips_448bit_vector ... ok
+test record::tests::body_roundtrip_and_hash_determinism ... ok
+test record::tests::hlc_pack_and_join ... ok
+test sha256::tests::chunked_equals_whole ... ok
+test record::tests::quant_and_kind_tags_roundtrip ... ok
+test sha256::tests::streaming_matches_one_shot ... ok
+test encoding::tests::single_byte_tamper_in_encoding_fails_decode_or_verify ... ok
+test sha256::tests::fips_abc_vector ... ok
+test record::tests::region_validation ... ok
+test record::tests::zero_padded_regions_are_canonical ... ok
+test names::tests::unknown_lookups_fail ... ok
+test sha256::tests::fips_empty_vector ... ok
+test merge::tests::indexed_scan_matches_quadratic_reference ... ok
+test growable::tests::growable_grows_past_a_small_slab ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/adapter_golden.rs (target/debug/deps/adapter_golden-d67e318c2cd8589f)
+
+running 5 tests
+test broken_chain_maps_to_no_verdict_broken_input ... ok
+test empty_journal_maps_to_not_run ... ok
+test conflicts_are_reported_in_extensions_not_resolved ... ok
+test per_record_runs_carry_kind_and_digests ... ok
+test run_record_targets_the_schema_and_has_all_keys ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/conflicts.rs (target/debug/deps/conflicts-143e56e6a878dbbb)
+
+running 10 tests
+test case1_disjoint_tensors ... ok
+test case2_adjacent_regions ... ok
+test case4_identical_regions ... ok
+test case3_partial_overlap ... ok
+test case5_nested_regions ... ok
+test case6_three_actors ... ok
+test case7_same_actor_dedup ... ok
+test case8_lane_divergence ... ok
+test case9_multi_region_overlap ... ok
+test golden_summary_stable ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/encoding_determinism.rs (target/debug/deps/encoding_determinism-fd752f9b2ff7efe2)
+
+running 3 tests
+test fixture_digest_is_stable_and_printed ... ok
+test merged_encoding_commutative_bytes ... ok
+test random_journals_encode_deterministically ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/growable_tamper.rs (target/debug/deps/growable_tamper-ae0c4836137e145d)
+
+running 4 tests
+test two_encodings_of_the_same_growable_journal_match ... ok
+test growable_encoding_matches_fixed_fixture ... ok
+test growable_randomized_tamper_seeded ... ok
+test growable_exhaustive_single_byte_tamper_64_records ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.40s
+
+     Running tests/merge_index.rs (target/debug/deps/merge_index-fb7a1109fdcad0c6)
+
+running 4 tests
+test threshold_is_the_frozen_ceiling ... ok
+test count_128_matches_quadratic_reference ... ok
+test count_160_matches_quadratic_reference ... ok
+test count_129_matches_quadratic_reference ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/merge_laws.rs (target/debug/deps/merge_laws-3a59590cc53e32f8)
+
+running 4 tests
+test merged_records_are_chain_valid_per_record ... ok
+test idempotent_200_trials ... ok
+test associative_200_trials ... ok
+test commutative_200_trials ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/names_collision.rs (target/debug/deps/names_collision-656a3f4bfb1bb4fb)
+
+running 1 test
+test truncation_collision_pair_is_refused_not_merged ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tamper.rs (target/debug/deps/tamper-7ece96e9434ad492)
+
+running 5 tests
+test in_memory_slot_tamper_localizes ... ok
+test untampered_fixture_verifies_and_roundtrips ... ok
+test tamper_localizes_to_exact_record_index ... ok
+test randomized_tamper_1000_records ... ok
+test exhaustive_single_byte_tamper_64_records ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.01s
+
+   Doc-tests weight_journal
+
+running 4 tests
+test src/lib.rs - (line 118) ... ok
+test src/lib.rs - (line 79) ... ok
+test src/lib.rs - (line 103) ... ok
+test src/lib.rs - (line 129) ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+
+stable_test_EXIT=0
+=== msrv_test
+   Compiling weight-journal v0.2.0 (/home/proart/tmp/rootgate/weight-journal)
+    Finished test [unoptimized + debuginfo] target(s) in 22.86s
+     Running unittests src/lib.rs (target/debug/deps/weight_journal-d1bd8ab951e5d641)
+
+running 33 tests
+test adapter::tests::civil_dates_known_vectors ... ok
+test adapter::tests::empty_journal_is_not_run ... ok
+test adapter::tests::record_runs_one_per_record ... ok
+test encoding::tests::rejects_bad_magic_version_and_trailing ... ok
+test adapter::tests::run_record_has_all_core_keys ... ok
+test encoding::tests::roundtrip_identical_bytes ... ok
+test growable::tests::growable_bytes_match_fixed_journal ... ok
+test growable::tests::growable_decode_rejects_overflowing_count_before_use ... ok
+test journal::tests::append_and_verify ... ok
+test merge::tests::commutative_summary ... ok
+test journal::tests::append_rejects_bad_regions ... ok
+test journal::tests::empty_journal_verifies ... ok
+test journal::tests::tamper_fails_at_exact_index ... ok
+test merge::tests::disjoint_merge_no_conflicts ... ok
+test journal::tests::capacity_is_checked ... ok
+test encoding::tests::single_byte_tamper_in_encoding_fails_decode_or_verify ... ok
+test merge::tests::idempotent_records ... ok
+test merge::tests::overlap_merge_reports_conflict ... ok
+test names::tests::distinct_names_bind_and_repeat_insert_is_idempotent ... ok
+test names::tests::unknown_lookups_fail ... ok
+test record::tests::hlc_pack_and_join ... ok
+test record::tests::body_roundtrip_and_hash_determinism ... ok
+test record::tests::quant_and_kind_tags_roundtrip ... ok
+test record::tests::region_validation ... ok
+test record::tests::tensor_id_stable_and_distinct ... ok
+test record::tests::zero_padded_regions_are_canonical ... ok
+test sha256::tests::chunked_equals_whole ... ok
+test sha256::tests::fips_448bit_vector ... ok
+test sha256::tests::fips_empty_vector ... ok
+test sha256::tests::fips_abc_vector ... ok
+test sha256::tests::streaming_matches_one_shot ... ok
+test merge::tests::indexed_scan_matches_quadratic_reference ... ok
+test growable::tests::growable_grows_past_a_small_slab ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/adapter_golden.rs (target/debug/deps/adapter_golden-f228a2defdff8715)
+
+running 5 tests
+test broken_chain_maps_to_no_verdict_broken_input ... ok
+test empty_journal_maps_to_not_run ... ok
+test conflicts_are_reported_in_extensions_not_resolved ... ok
+test run_record_targets_the_schema_and_has_all_keys ... ok
+test per_record_runs_carry_kind_and_digests ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/conflicts.rs (target/debug/deps/conflicts-984ca1266b575e06)
+
+running 10 tests
+test case1_disjoint_tensors ... ok
+test case2_adjacent_regions ... ok
+test case3_partial_overlap ... ok
+test case4_identical_regions ... ok
+test case6_three_actors ... ok
+test case5_nested_regions ... ok
+test case7_same_actor_dedup ... ok
+test case8_lane_divergence ... ok
+test case9_multi_region_overlap ... ok
+test golden_summary_stable ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/encoding_determinism.rs (target/debug/deps/encoding_determinism-2ff2765d16b8c7b9)
+
+running 3 tests
+test fixture_digest_is_stable_and_printed ... ok
+test merged_encoding_commutative_bytes ... ok
+test random_journals_encode_deterministically ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/growable_tamper.rs (target/debug/deps/growable_tamper-7bc33d46d3308fea)
+
+running 4 tests
+test growable_encoding_matches_fixed_fixture ... ok
+test two_encodings_of_the_same_growable_journal_match ... ok
+test growable_randomized_tamper_seeded ... ok
+test growable_exhaustive_single_byte_tamper_64_records ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.19s
+
+     Running tests/merge_index.rs (target/debug/deps/merge_index-5201e3f9aa52543a)
+
+running 4 tests
+test threshold_is_the_frozen_ceiling ... ok
+test count_128_matches_quadratic_reference ... ok
+test count_129_matches_quadratic_reference ... ok
+test count_160_matches_quadratic_reference ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/merge_laws.rs (target/debug/deps/merge_laws-91132168aabe20ba)
+
+running 4 tests
+test merged_records_are_chain_valid_per_record ... ok
+test idempotent_200_trials ... ok
+test associative_200_trials ... ok
+test commutative_200_trials ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/names_collision.rs (target/debug/deps/names_collision-508e592ae5ce34bc)
+
+running 1 test
+test truncation_collision_pair_is_refused_not_merged ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tamper.rs (target/debug/deps/tamper-6866b6d5d043e799)
+
+running 5 tests
+test in_memory_slot_tamper_localizes ... ok
+test untampered_fixture_verifies_and_roundtrips ... ok
+test tamper_localizes_to_exact_record_index ... ok
+test randomized_tamper_1000_records ... ok
+test exhaustive_single_byte_tamper_64_records ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.47s
+
+   Doc-tests weight-journal
+
+running 4 tests
+test src/lib.rs - (line 79) ... ok
+test src/lib.rs - (line 129) ... ok
+test src/lib.rs - (line 118) ... ok
+test src/lib.rs - (line 103) ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.25s
+
+msrv_test_EXIT=0
+=== clippy1101
+    Checking weight-journal v0.2.0 (/home/proart/tmp/rootgate/weight-journal)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.25s
+clippy1101_EXIT=0
+=== fmt
+fmt_EXIT=0
+SUMMARY weight-journal feat=none stable=0 msrv=0 clippy=0 fmt=0 prereg=0

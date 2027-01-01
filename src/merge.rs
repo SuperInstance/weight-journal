@@ -104,10 +104,73 @@ pub fn merge_records(a: &[Record], b: &[Record]) -> MergedJournal {
     MergedJournal { records, conflicts }
 }
 
+/// Deduplicated record counts at or below this ceiling use the published
+/// quadratic conflict scan. Counts above it use the tensor-id index.
+/// The ceiling is 128 so a merge of two published weight-audit-kit lanes
+/// (`JOURNAL_CAPACITY = 64`) stays on the quadratic path.
+pub const MERGE_INDEX_THRESHOLD: usize = 128;
+
 /// Conflicts as a pure function of the canonical record set.
 fn conflicts_of(records: &[Record], bodies: &[[u8; RECORD_BODY_LEN]]) -> Vec<Conflict> {
+    if records.len() <= MERGE_INDEX_THRESHOLD {
+        conflicts_of_quadratic(records, bodies)
+    } else {
+        conflicts_of_indexed(records, bodies)
+    }
+}
+
+/// Published quadratic scan. Pair order is `i < j` on the canonical array.
+fn conflicts_of_quadratic(records: &[Record], bodies: &[[u8; RECORD_BODY_LEN]]) -> Vec<Conflict> {
+    let mut out = lane_divergences(records, bodies);
+    // Region overlap: cross-actor record pairs on the same tensor with
+    // overlapping regions; one conflict per record pair (first overlap).
+    for i in 0..records.len() {
+        for j in (i + 1)..records.len() {
+            let (l, r) = (&records[i], &records[j]);
+            if l.actor == r.actor || l.tensor_id != r.tensor_id {
+                continue;
+            }
+            if let Some(conflict) = first_overlap(l, r) {
+                out.push(conflict);
+            }
+        }
+    }
+    sort_conflicts(&mut out);
+    out
+}
+
+/// Indexed scan for large record sets. Emits the same pairs, with the same
+/// left/right orientation, as [`conflicts_of_quadratic`].
+fn conflicts_of_indexed(records: &[Record], bodies: &[[u8; RECORD_BODY_LEN]]) -> Vec<Conflict> {
+    let mut out = lane_divergences(records, bodies);
+    let mut by_tensor: std::collections::BTreeMap<u64, Vec<usize>> =
+        std::collections::BTreeMap::new();
+    for (i, record) in records.iter().enumerate() {
+        by_tensor.entry(record.tensor_id).or_default().push(i);
+    }
+    for i in 0..records.len() {
+        let group = &by_tensor[&records[i].tensor_id];
+        for &j in group {
+            if j <= i {
+                continue;
+            }
+            let (l, r) = (&records[i], &records[j]);
+            if l.actor == r.actor {
+                continue;
+            }
+            if let Some(conflict) = first_overlap(l, r) {
+                out.push(conflict);
+            }
+        }
+    }
+    sort_conflicts(&mut out);
+    out
+}
+
+/// Lane divergence: adjacent records sharing `(actor, seq)` but not body.
+/// One conflict per adjacent pair, not one per pair of a longer run.
+fn lane_divergences(records: &[Record], bodies: &[[u8; RECORD_BODY_LEN]]) -> Vec<Conflict> {
     let mut out = Vec::new();
-    // Lane divergence: adjacent records sharing (actor, seq) but not body.
     for i in 1..records.len() {
         let (l, r) = (&records[i - 1], &records[i]);
         if l.actor == r.actor && l.seq == r.seq && bodies[i - 1] != bodies[i] {
@@ -125,21 +188,27 @@ fn conflicts_of(records: &[Record], bodies: &[[u8; RECORD_BODY_LEN]]) -> Vec<Con
             });
         }
     }
-    // Region overlap: cross-actor record pairs on the same tensor with
-    // overlapping regions; one conflict per record pair (first overlap).
-    for i in 0..records.len() {
-        for j in (i + 1)..records.len() {
-            let (l, r) = (&records[i], &records[j]);
-            if l.actor == r.actor || l.tensor_id != r.tensor_id {
-                continue;
-            }
-            if let Some(conflict) = first_overlap(l, r) {
-                out.push(conflict);
-            }
-        }
-    }
-    sort_conflicts(&mut out);
     out
+}
+
+/// Quadratic reference used by the differential test. Same result the
+/// published 0.1.2 scan produced for every record count.
+#[cfg(test)]
+pub(crate) fn conflicts_quadratic_reference(
+    records: &[Record],
+    bodies: &[[u8; RECORD_BODY_LEN]],
+) -> Vec<Conflict> {
+    conflicts_of_quadratic(records, bodies)
+}
+
+/// Which conflict scan a deduplicated record count selects.
+#[cfg(test)]
+pub(crate) fn merge_scan_name(count: usize) -> &'static str {
+    if count <= MERGE_INDEX_THRESHOLD {
+        "quadratic"
+    } else {
+        "indexed"
+    }
 }
 
 /// First overlapping region pair of two records, as a conflict, if any.
@@ -415,5 +484,40 @@ mod tests {
             merge_records(&a, &b).summary(),
             merge_records(&b, &a).summary()
         );
+    }
+
+    fn body_of(record: &Record) -> [u8; RECORD_BODY_LEN] {
+        let mut body = [0u8; RECORD_BODY_LEN];
+        record.write_body(&mut body).unwrap();
+        body
+    }
+
+    fn distinct_lane(count: usize) -> Vec<Record> {
+        (0..count)
+            .map(|i| {
+                let actor = if i % 2 == 0 { 1 } else { 2 };
+                rec(
+                    actor,
+                    (i / 2) as u64,
+                    10 + (i as u64 % 5),
+                    (i as u64) * 3,
+                    16,
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn indexed_scan_matches_quadratic_reference() {
+        assert_eq!(merge_scan_name(128), "quadratic");
+        assert_eq!(merge_scan_name(129), "indexed");
+        for count in [128usize, 129, 160] {
+            let records = distinct_lane(count);
+            let merged = merge_records(&records, &[]);
+            assert_eq!(merged.records().len(), count);
+            let bodies: Vec<[u8; RECORD_BODY_LEN]> = merged.records().iter().map(body_of).collect();
+            let reference = conflicts_quadratic_reference(merged.records(), &bodies);
+            assert_eq!(merged.conflicts(), reference.as_slice(), "count {count}");
+        }
     }
 }

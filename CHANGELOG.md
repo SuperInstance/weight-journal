@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.2.0 — 2027-01-01
+
+### Added
+
+- `GrowableJournal` under the default `std` feature: the same chain rules and
+  the same `WLJN` bytes as `Journal<N>`, without a compile-time capacity.
+  `Journal<N>` is unchanged and still returns `AppendError::Full`.
+- `NameTable` under `std`: binds a full tensor name to `tensor_id_from_name`
+  and refuses a second distinct name that truncates to an id already bound.
+  The on-wire id stays 64 bits. The side table is not part of the encoding.
+- Merge conflict detection for deduplicated record counts above 128 uses a
+  tensor-id index. Counts at or below 128 keep the published quadratic scan.
+  The index emits the same conflict vector and the same merged bytes.
+
+### Notes
+
+- Published consumers pin `weight-journal` `0.1.2` or `=0.1.2`. Those
+  requirements do not select `0.2.0`.
+- MSRV remains 1.70. The lockfile stays version 3.
+
 ## 0.1.2 — 2026-12-30
 
 ### Fixed

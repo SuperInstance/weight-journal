@@ -16,7 +16,7 @@ previous record's hash.
 - Zero external dependencies. `#![forbid(unsafe_code)]`.
 - Core is `no_std` and heap-free (`--no-default-features`): fixed-size slab storage,
   buffer-based canonical encoding. Default feature `std` adds `Vec` conveniences,
-  the merge, and the verdict-log adapter.
+  the merge, the verdict-log adapter, a growable journal, and a name side table.
 - SHA-256 implemented from FIPS 180-4 (public standard); unit-pinned vectors.
 - MSRV: 1.70 (verified; see `RESULTS.md`).
 
@@ -26,8 +26,10 @@ previous record's hash.
 |---|---|
 | `record` | Fixed-size `Record` (≤8 regions), `Region`, `QuantFormat` (F32/F16/Q4_0/Q4_1/Q4_K/Q5_0/Q5_1/Q8_0/Q8_1), `Kind` (Write/Restore/Sync), `Hlc` (join = `max`), `tensor_id_from_name` |
 | `journal` | `Journal<N>`: checked-capacity append, `verify_chain` failing at the exact tampered record index |
+| `growable` | `GrowableJournal` (`std`): the same chain and the same `WLJN` bytes, without a compile-time capacity |
+| `names` | `NameTable` (`std`): binds a full tensor name to its truncated id and refuses a second name that would share that id |
 | `encoding` | Canonical bytes: magic `WLJN`, version 1, big-endian fixed layout; one valid byte string per journal |
-| `merge` | Join-semilattice merge of concurrent journals: commutative, associative, idempotent; same-tensor region overlaps between actors are reported as conflicts, never resolved |
+| `merge` | Join-semilattice merge of concurrent journals: commutative, associative, idempotent; same-tensor region overlaps between actors are reported as conflicts, never resolved. Record counts above 128 use a tensor-id index; the conflict set stays the same |
 | `adapter` | Maps a journal run onto the `verdict-log/run/v1` record shape without depending on that crate; mapping table in `docs/verdict-log-mapping.md` |
 
 ## Quick start
@@ -36,6 +38,8 @@ previous record's hash.
 use weight_journal::record::{Hlc, Kind, QuantFormat, Region};
 use weight_journal::Journal;
 
+let old_digest = [1u8; 32];
+let new_digest = [2u8; 32];
 let mut j = Journal::<64>::new();
 j.append(
     weight_journal::tensor_id_from_name(b"blk.0.attn_q.weight"),
@@ -51,13 +55,48 @@ let k = Journal::<64>::from_bytes(&bytes).unwrap();
 assert_eq!(k.to_vec(), bytes);
 ```
 
+A journal that must grow past a chosen slab uses `GrowableJournal`. The bytes
+match a fixed journal that holds the same records:
+
+```rust
+use weight_journal::record::{Kind, QuantFormat, Region};
+use weight_journal::{GrowableJournal, Journal};
+
+let mut grow = GrowableJournal::new();
+let mut slab = Journal::<4>::new();
+grow.append(11, &[Region::new(0, 16).unwrap()], [1; 32], [2; 32], QuantFormat::F32, 7, 1000, Kind::Write).unwrap();
+slab.append(11, &[Region::new(0, 16).unwrap()], [1; 32], [2; 32], QuantFormat::F32, 7, 1000, Kind::Write).unwrap();
+assert_eq!(grow.to_vec(), slab.to_vec());
+assert_eq!(grow.len(), 1);
+```
+
+Names stay outside the encoding. The side table refuses a colliding second name
+instead of binding two tensors to one id:
+
+```rust
+use weight_journal::NameTable;
+
+let mut names = NameTable::new();
+let id = names.insert(b"blk.0.attn_q.weight").unwrap();
+assert_eq!(names.name_of(id).unwrap(), b"blk.0.attn_q.weight");
+assert_eq!(names.insert(b"blk.0.attn_q.weight").unwrap(), id);
+```
+
 Merging two editors' journals:
 
 ```rust
-let m = weight_journal::merge(&journal_a, &journal_b);
+use weight_journal::record::{Kind, QuantFormat, Region};
+use weight_journal::{merge, Journal};
+
+let mut journal_a = Journal::<8>::new();
+let mut journal_b = Journal::<8>::new();
+journal_a.append(10, &[Region::new(0, 16).unwrap()], [1; 32], [2; 32], QuantFormat::Q8_0, 1, 1000, Kind::Write).unwrap();
+journal_b.append(20, &[Region::new(0, 16).unwrap()], [3; 32], [4; 32], QuantFormat::Q8_0, 2, 1000, Kind::Write).unwrap();
+let m = merge(&journal_a, &journal_b);
 for c in m.conflicts() {
-    // reported, never silently resolved
+    let _ = c; // reported, never silently resolved
 }
+assert!(m.conflicts().is_empty());
 ```
 
 ## Evidence labels
@@ -108,11 +147,16 @@ the encoding digest externally if attestation is needed.
 
 ## Limitations
 
-- Fixed-capacity slabs: a journal cannot grow beyond `N` (compile-time).
-- `tensor_id` is a 64-bit truncation of the name's SHA-256: collisions possible in
-  principle; keep a name side table if you cannot tolerate one.
-- Merge is O(k²) in record pairs (conflict detection); fine for editor-session
-  journals, not for millions of records.
+- `Journal<N>` is a fixed-capacity slab: it cannot grow beyond `N` (compile-time)
+  and a full slab returns `AppendError::Full`. `GrowableJournal` lifts that bound
+  under the `std` feature.
+- `tensor_id` is a 64-bit truncation of the name's SHA-256. Collisions remain
+  possible in principle. `NameTable` refuses a second distinct name that truncates
+  to an id already bound; it does not widen the on-wire id, and the side table is
+  not part of the `WLJN` bytes.
+- Merge conflict detection is quadratic in the worst case, when many records share
+  one tensor. Counts above 128 use a tensor-id index; counts at or below 128 keep
+  the published quadratic scan. The index does not change the conflict set.
 - Timestamps are caller-provided HLC words; the crate neither generates nor checks
   wall-clock correctness.
 

@@ -36,10 +36,15 @@
 //! It does not touch a running engine, parse GGUF, or integrate with any live
 //! editor; it is storage, merge and verification only. See `README.md` for the
 //! honest demand statement and the clean-room note.
+//!
+//! With the default `std` feature, [`GrowableJournal`] lifts the fixed slab
+//! and [`NameTable`] refuses a second tensor name that truncates to an id
+//! already bound. The no_std [`Journal`] slab is unchanged.
 
 #![cfg_attr(not(feature = "std"), no_std)]
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
+#![doc = include_str!("../README.md")]
 
 pub mod encoding;
 pub mod journal;
@@ -49,7 +54,11 @@ pub mod sha256;
 #[cfg(feature = "std")]
 pub mod adapter;
 #[cfg(feature = "std")]
+pub mod growable;
+#[cfg(feature = "std")]
 pub mod merge;
+#[cfg(feature = "std")]
+pub mod names;
 
 pub use encoding::{encoding_digest, DecodeError, MAGIC, VERSION};
 pub use journal::{AppendError, DefaultJournal, Journal, Slot, VerifyError, DEFAULT_CAPACITY};
@@ -59,4 +68,11 @@ pub use record::{
 };
 
 #[cfg(feature = "std")]
-pub use merge::{merge, merge_records, Conflict, ConflictKind, MergeSummary, MergedJournal};
+pub use growable::GrowableJournal;
+#[cfg(feature = "std")]
+pub use merge::{
+    merge, merge_records, Conflict, ConflictKind, MergeSummary, MergedJournal,
+    MERGE_INDEX_THRESHOLD,
+};
+#[cfg(feature = "std")]
+pub use names::{NameError, NameTable};

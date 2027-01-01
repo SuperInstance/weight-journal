@@ -22,8 +22,27 @@ jobs:
       - name: Run tests
         run: cargo test --all-targets
 
+      - name: Run doctests
+        run: cargo test --doc
+
       - name: Run clippy
         run: cargo clippy --all-targets -- -D warnings
 
       - name: Check formatting
         run: cargo fmt --check
+
+      - name: Read declared MSRV
+        id: msrv
+        run: |
+          MSRV=$(python3 -c "import re;t=open('Cargo.toml').read();m=re.search(r'^rust-version\s*=\s*\"([^\"]+)\"',t,re.M);print(m.group(1) if m else '')")
+          echo "msrv=$MSRV" >> "$GITHUB_OUTPUT"
+
+      - name: Install MSRV toolchain
+        if: steps.msrv.outputs.msrv != ''
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.msrv.outputs.msrv }}
+
+      - name: Test on declared MSRV
+        if: steps.msrv.outputs.msrv != ''
+        run: cargo +${{ steps.msrv.outputs.msrv }} test --locked

@@ -135,3 +135,90 @@ https://crates.io/api/v1/crates/weight-journal` → **404** (free) at gate time
 - `docs/verdict-log-mapping.md`, `README.md`, `CHANGELOG.md`, `RESULTS.md`,
   `LICENSE-MIT`, `LICENSE-APACHE` (copied from
   `breakthroughs/rnd/deterministic-transcendental/`)
+
+## 0.2.0 addendum — 2027-01-01
+
+Lane: grok6. Source of record: published `weight-journal` 0.1.2 tarball
+sha256 `82378ca82a79682d0fa581d47cc870f46002a019a553a781a312dc8d5fdef284`.
+PRE-REGISTRATION sha256
+`c54255ac58c12cbb246aa44e61632cc1f92a03805cb4149f05501a9214382590`, frozen
+before the first test. Hash unchanged after the gates.
+
+The 0.1.0 tables above are the historical record. The numbers below are
+[measured] on this 0.2.0 tree.
+
+### Core kills re-fired
+
+| Kill | Result |
+|---|---|
+| Exhaustive single-byte tamper, 64-record `Journal` | 18,413/18,413 caught, 0 missed |
+| Randomized tamper, 1,000-record encoding, seed `0x0017_0000_0000_0001` | 1,000/1,000 caught |
+| Fixture digest, two runs | `8bc9e6b8e64e4e30ecb74a55dc860e66788850524c72796d48c061ea6e04c8ef` both times |
+| Merge laws | commutativity 200/200, associativity 200/200, idempotence 200/200, 0 violations |
+
+`src/journal.rs`, `src/record.rs`, `src/sha256.rs`, and `src/encoding.rs`
+stayed byte-identical to the published tarball.
+
+### Growable journal
+
+| Campaign | Denominator | Caught | Missed |
+|---|---|---|---|
+| Exhaustive single-byte, 64-record `GrowableJournal` | 18,413 bytes | 18,413 | 0 |
+| Randomized, seed `0x4752_4F57_0000_0001` | 1,000 trials on 18,413 bytes | 1,000 | 0 |
+
+The 64-record growable encoding matched the fixed `Journal<64>` encoding.
+
+### Name side table
+
+Offline search pinned two distinct names,
+`fe7788380bde308d` and `448b661517863760`, whose truncated ids are both
+`4e1115255ac6e350`. An independent SHA-256 check agreed. `NameTable::insert`
+accepted the first name and refused the second with `NameError::Collision`.
+Table length stayed 1/1. The second name stayed unresolved.
+
+### Merge index
+
+| Count | Path | Conflicts, candidate/reference |
+|---|---|---|
+| 128 | quadratic | 315/315 |
+| 129 | indexed | 364/364 |
+| 160 | indexed | 478/478 |
+
+### Gates
+
+| Gate | Result |
+|---|---|
+| `cargo test --locked` stable 1.99.1 | 73/73 pass, including 4 README doctests |
+| `cargo +1.70.0 test --locked` | 73/73 pass |
+| `cargo +1.101.0 clippy --all-targets -- -D warnings` | clean |
+| `cargo fmt --check` | clean after rustfmt of new files only |
+| `cargo build --no-default-features` | ok |
+| Lockfile | version 3, sha256 `97c0d3686894424581d1c8213d7f676f4c165d5fcdda2c80c0d0d89c292974d2`, unchanged across the MSRV run |
+
+Published baseline before the edit was 54/54, with 0 doctests. The README
+examples were rewritten so they compile, and the README is now a crate doctest.
+
+### Blast radius
+
+Published requirements do not select 0.2.0:
+
+- receipt-ledger 0.2.0 requires `weight-journal = "0.1.2"`
+- forget-cert 0.2.1 requires `weight-journal = "0.1.2"`
+- weight-audit-kit 0.2.0 requires `weight-journal = "=0.1.2"`
+
+A `[patch.crates-io]` of 0.2.0 was not used until the scratch manifests were
+widened. After that widening, scratch re-gates passed:
+
+- receipt-ledger 0.2.0: 38/38
+- forget-cert 0.2.1: 59/59. Its direct dependency compiled against 0.2.0. Its
+  `receipt-ledger` 0.1.0 dependency still resolved published weight-journal 0.1.2.
+- weight-audit-kit 0.2.0: 14/14
+
+### Honest limits that remain
+
+- `tensor_id_from_name` is still a 64-bit truncation.
+- `Journal<N>` is still fixed capacity.
+- Worst-case merge is still quadratic when many records share one tensor.
+- Tamper evidence is still integrity, not authenticity.
+- Nothing in this addendum was published. crates.io still served 0.1.2 at the
+  recheck.
